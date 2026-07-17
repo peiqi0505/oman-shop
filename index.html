@@ -29,9 +29,7 @@
     </section>
 
     <!-- WhatsApp Float -->
-    <a href="#" class="whatsapp-float" id="whatsapp-float" target="_blank" title="Order via WhatsApp">
-        💬
-    </a>
+    <a href="#" class="whatsapp-float" id="whatsapp-float" target="_blank" title="Order via WhatsApp">💬</a>
 
     <!-- Products -->
     <main class="container">
@@ -39,25 +37,66 @@
         <div class="product-grid" id="product-grid"></div>
     </main>
 
-    <!-- Cart Sidebar -->
+    <!-- ====== PRODUCT DETAIL MODAL ====== -->
+    <div class="modal-overlay" id="detail-overlay" onclick="closeDetail()"></div>
+    <div class="modal" id="detail-modal">
+        <button class="modal-close" onclick="closeDetail()">✕</button>
+        <div class="detail-content" id="detail-content"></div>
+    </div>
+
+    <!-- ====== CART SIDEBAR ====== -->
     <div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
     <div class="cart-sidebar" id="cart-sidebar">
-        <div class="cart-header">
-            <h3>🛒 سلة التسوق / Cart</h3>
-            <button class="close-btn" onclick="toggleCart()">✕</button>
-        </div>
-        <div class="cart-items" id="cart-items">
-            <p class="cart-empty">السلة فارغة / Cart is empty</p>
-        </div>
-        <div class="cart-footer" id="cart-footer" style="display:none;">
-            <div class="cart-total">
-                <span>المجموع / Total:</span>
-                <strong id="cart-total-amount">0.000 OMR</strong>
+        <!-- Cart View -->
+        <div class="cart-view" id="cart-view">
+            <div class="cart-header">
+                <h3>🛒 سلة التسوق / Cart</h3>
+                <button class="close-btn" onclick="toggleCart()">✕</button>
             </div>
-            <button class="checkout-btn" onclick="checkoutWhatsApp()">
-                اطلب عبر واتساب / Order via WhatsApp
-            </button>
-            <button class="clear-btn" onclick="clearCart()">تفريغ السلة / Clear</button>
+            <div class="cart-items" id="cart-items">
+                <p class="cart-empty">السلة فارغة / Cart is empty</p>
+            </div>
+            <div class="cart-footer" id="cart-footer" style="display:none;">
+                <div class="cart-total">
+                    <span>المجموع / Total:</span>
+                    <strong id="cart-total-amount">0.000 OMR</strong>
+                </div>
+                <button class="checkout-btn" onclick="showCheckout()">
+                    متابعة الشراء / Proceed to Checkout
+                </button>
+                <button class="clear-btn" onclick="clearCart()">تفريغ السلة / Clear</button>
+            </div>
+        </div>
+        <!-- Checkout View -->
+        <div class="checkout-view" id="checkout-view" style="display:none;">
+            <div class="cart-header">
+                <h3>📋 معلومات التوصيل / Delivery Info</h3>
+                <button class="close-btn" onclick="toggleCart()">✕</button>
+            </div>
+            <div class="checkout-body">
+                <button class="back-btn" onclick="showCart()">← العودة للسلة / Back to Cart</button>
+                <div class="checkout-summary" id="checkout-summary"></div>
+                <form class="checkout-form" id="checkout-form" onsubmit="submitOrder(event)">
+                    <label>الاسم الكامل / Full Name *</label>
+                    <input type="text" id="cust-name" placeholder="أدخل الاسم الكامل" required>
+
+                    <label>رقم الواتساب / WhatsApp Number *</label>
+                    <input type="tel" id="cust-phone" placeholder="مثال: 96812345678" required>
+
+                    <label>المدينة / City *</label>
+                    <input type="text" id="cust-city" placeholder="مسقط / Muscat" required>
+
+                    <label>العنوان التفصيلي / Detailed Address *</label>
+                    <textarea id="cust-address" rows="3" placeholder="رقم المبنى، اسم الشارع، المنطقة..." required></textarea>
+
+                    <label>ملاحظات إضافية / Additional Notes</label>
+                    <textarea id="cust-notes" rows="2" placeholder="اختياري / Optional"></textarea>
+
+                    <button type="submit" class="submit-order-btn">
+                        ✅ تأكيد الطلب / Confirm Order
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 

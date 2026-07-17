@@ -1,6 +1,8 @@
-// ===== CART STATE =====
+// ===== STATE =====
 let cart = [];
 let activeCategory = 'all';
+let detailQty = 1;
+let detailProductId = null;
 
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
@@ -12,23 +14,17 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('footer-phone').textContent = PHONE_DISPLAY;
 });
 
-// ===== LOAD CART FROM LOCAL STORAGE =====
+// ===== LOCAL STORAGE =====
 function loadCart() {
     const saved = localStorage.getItem('oman_shop_cart');
-    if (saved) {
-        try { cart = JSON.parse(saved); } catch(e) { cart = []; }
-    }
+    if (saved) { try { cart = JSON.parse(saved); } catch(e) { cart = []; } }
 }
+function saveCart() { localStorage.setItem('oman_shop_cart', JSON.stringify(cart)); }
 
-function saveCart() {
-    localStorage.setItem('oman_shop_cart', JSON.stringify(cart));
-}
-
-// ===== RENDER CATEGORIES =====
+// ===== CATEGORIES =====
 function renderCategories() {
     const cats = new Map();
     PRODUCTS.forEach(p => cats.set(p.category, { name: p.catName, nameEn: p.catNameEn }));
-    
     const container = document.getElementById('category-filter');
     let html = `<button class="cat-btn active" onclick="filterProducts('all')">الكل / All</button>`;
     cats.forEach((v, k) => {
@@ -44,19 +40,17 @@ function filterProducts(cat) {
     renderProducts();
 }
 
-// ===== RENDER PRODUCTS =====
+// ===== PRODUCT GRID =====
 function renderProducts() {
     const grid = document.getElementById('product-grid');
     const filtered = activeCategory === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.category === activeCategory);
-    
     if (filtered.length === 0) {
         grid.innerHTML = '<p style="text-align:center;padding:40px;color:#999;">لا توجد منتجات / No products</p>';
         return;
     }
-
     grid.innerHTML = filtered.map(p => `
-        <div class="product-card">
-            <img class="product-image" src="img/${p.sku.toLowerCase()}.jpg" 
+        <div class="product-card" onclick="openDetail(${p.id})">
+            <img class="product-image" src="img/${p.sku.toLowerCase()}.jpg"
                  alt="${p.name}" loading="lazy"
                  onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
             <div class="product-image product-img-fallback" style="display:none;">${p.emoji}</div>
@@ -66,7 +60,7 @@ function renderProducts() {
                 <div class="product-name-en">${p.nameEn}</div>
                 ${p.param ? `<div class="product-param">${p.param}${p.paramEn ? ' / '+p.paramEn : ''}</div>` : ''}
                 <div class="product-price">${p.price.toFixed(3)} OMR</div>
-                <button class="add-to-cart-btn" onclick="addToCart(${p.id})">
+                <button class="add-to-cart-btn" onclick="event.stopPropagation();quickAdd(${p.id})">
                     أضف للسلة / Add to Cart
                 </button>
             </div>
@@ -74,14 +68,74 @@ function renderProducts() {
     `).join('');
 }
 
-// ===== CART FUNCTIONS =====
-function addToCart(productId) {
+function quickAdd(id) {
+    addToCart(id, 1);
+}
+
+// ===== PRODUCT DETAIL MODAL =====
+function openDetail(id) {
+    const p = PRODUCTS.find(x => x.id === id);
+    if (!p) return;
+    detailProductId = id;
+    detailQty = 1;
+
+    const content = document.getElementById('detail-content');
+    content.innerHTML = `
+        <img class="detail-image" src="img/${p.sku.toLowerCase()}.jpg"
+             alt="${p.name}"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+        <div class="detail-image detail-img-fallback" style="display:none;height:250px;">${p.emoji}</div>
+        <div class="detail-body">
+            <div class="detail-sku">${p.sku}</div>
+            <div class="detail-name">${p.name}</div>
+            <div class="detail-name-en">${p.nameEn}</div>
+            ${p.param ? `<div class="detail-param">${p.param}${p.paramEn ? ' / '+p.paramEn : ''}</div>` : ''}
+            <div class="detail-price">${p.price.toFixed(3)} OMR</div>
+            <div class="detail-qty-row">
+                <span>الكمية / Qty:</span>
+                <button class="qty-btn" onclick="detailQtyChange(-1)">−</button>
+                <span class="qty-num" id="detail-qty-num">1</span>
+                <button class="qty-btn" onclick="detailQtyChange(1)">+</button>
+            </div>
+            <button class="detail-add-btn" onclick="addFromDetail()">
+                أضف للسلة / Add to Cart — ${p.price.toFixed(3)} OMR
+            </button>
+        </div>
+    `;
+
+    document.getElementById('detail-overlay').classList.add('show');
+    document.getElementById('detail-modal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeDetail() {
+    document.getElementById('detail-overlay').classList.remove('show');
+    document.getElementById('detail-modal').classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+function detailQtyChange(delta) {
+    detailQty = Math.max(1, detailQty + delta);
+    document.getElementById('detail-qty-num').textContent = detailQty;
+    const p = PRODUCTS.find(x => x.id === detailProductId);
+    if (p) {
+        const btn = document.querySelector('.detail-add-btn');
+        btn.textContent = `أضف للسلة / Add to Cart — ${(p.price * detailQty).toFixed(3)} OMR`;
+    }
+}
+
+function addFromDetail() {
+    addToCart(detailProductId, detailQty);
+    closeDetail();
+}
+
+// ===== CART LOGIC =====
+function addToCart(productId, qty) {
     const product = PRODUCTS.find(p => p.id === productId);
     if (!product) return;
-
     const existing = cart.find(item => item.id === productId);
     if (existing) {
-        existing.qty += 1;
+        existing.qty += qty;
     } else {
         cart.push({
             id: product.id,
@@ -90,13 +144,13 @@ function addToCart(productId) {
             nameEn: product.nameEn,
             price: product.price,
             emoji: product.emoji,
-            qty: 1
+            qty: qty
         });
     }
     saveCart();
     updateCartCount();
     renderCartItems();
-    showToast('تمت الإضافة / Added! ✅');
+    showToast(`تمت الإضافة / Added! ✅ (${qty > 1 ? qty + 'x ' : ''}${product.name})`);
 }
 
 function removeFromCart(productId) {
@@ -110,10 +164,7 @@ function changeQty(productId, delta) {
     const item = cart.find(i => i.id === productId);
     if (!item) return;
     item.qty += delta;
-    if (item.qty <= 0) {
-        removeFromCart(productId);
-        return;
-    }
+    if (item.qty <= 0) { removeFromCart(productId); return; }
     saveCart();
     updateCartCount();
     renderCartItems();
@@ -125,6 +176,7 @@ function clearCart() {
     saveCart();
     updateCartCount();
     renderCartItems();
+    showCart();
 }
 
 function updateCartCount() {
@@ -139,7 +191,6 @@ function getCartTotal() {
 function renderCartItems() {
     const container = document.getElementById('cart-items');
     const footer = document.getElementById('cart-footer');
-
     if (cart.length === 0) {
         container.innerHTML = '<p class="cart-empty">السلة فارغة / Cart is empty</p>';
         footer.style.display = 'none';
@@ -164,34 +215,97 @@ function renderCartItems() {
     }
 }
 
-// ===== CART SIDEBAR =====
-function toggleCart() {
-    document.getElementById('cart-sidebar').classList.toggle('show');
-    document.getElementById('cart-overlay').classList.toggle('show');
+// ===== CART / CHECKOUT VIEW SWITCH =====
+function showCart() {
+    document.getElementById('cart-view').style.display = 'flex';
+    document.getElementById('checkout-view').style.display = 'none';
     renderCartItems();
 }
 
-// ===== WHATSAPP CHECKOUT =====
-function checkoutWhatsApp() {
+function showCheckout() {
     if (cart.length === 0) return;
-
-    let message = '🛍️ *New Order* / *طلب جديد*%0A%0A';
-    cart.forEach((item, i) => {
-        message += `${i + 1}. [${item.sku}] ${item.name}%0A`;
-        message += `   ${item.nameEn} | Qty: ${item.qty} × ${item.price.toFixed(3)} = ${(item.qty * item.price).toFixed(3)} OMR%0A%0A`;
-    });
-    message += `%0A💰 *Total / المجموع: ${getCartTotal().toFixed(3)} OMR*%0A`;
-    message += `%0A📦 Payment: Cash on Delivery / الدفع عند الاستلام%0A`;
-    message += `%0A📍 Please deliver to:%0A`;
-    message += `Name / الاسم:%0A`;
-    message += `Phone / الهاتف:%0A`;
-    message += `Address / العنوان:%0A`;
-    message += `City / المدينة:%0A`;
-
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
-    window.open(url, '_blank');
+    document.getElementById('cart-view').style.display = 'none';
+    document.getElementById('checkout-view').style.display = 'flex';
+    renderCheckoutSummary();
 }
 
+function renderCheckoutSummary() {
+    const container = document.getElementById('checkout-summary');
+    let html = cart.map(item => `
+        <div class="checkout-summary-item">
+            <span>${item.sku} ${item.name} ×${item.qty}</span>
+            <span>${(item.price * item.qty).toFixed(3)} OMR</span>
+        </div>
+    `).join('');
+    html += `<div class="checkout-summary-item"><span>المجموع / Total</span><span>${getCartTotal().toFixed(3)} OMR</span></div>`;
+    container.innerHTML = html;
+}
+
+// ===== CART SIDEBAR TOGGLE =====
+function toggleCart() {
+    const sidebar = document.getElementById('cart-sidebar');
+    const overlay = document.getElementById('cart-overlay');
+    const isOpen = sidebar.classList.contains('show');
+    if (isOpen) {
+        sidebar.classList.remove('show');
+        overlay.classList.remove('show');
+    } else {
+        sidebar.classList.add('show');
+        overlay.classList.add('show');
+        showCart();
+    }
+}
+
+// ===== SUBMIT ORDER =====
+function submitOrder(e) {
+    e.preventDefault();
+    if (cart.length === 0) return;
+
+    const name = document.getElementById('cust-name').value.trim();
+    const phone = document.getElementById('cust-phone').value.trim();
+    const city = document.getElementById('cust-city').value.trim();
+    const address = document.getElementById('cust-address').value.trim();
+    const notes = document.getElementById('cust-notes').value.trim();
+
+    if (!name || !phone || !city || !address) {
+        showToast('يرجى ملء جميع الحقول المطلوبة / Please fill all required fields ⚠️');
+        return;
+    }
+
+    // Build WhatsApp message
+    let message = '🛍️ *New Order* / *طلب جديد*%0A%0A';
+    message += '━━━━━━━━━━━━━━━%0A';
+    message += '📦 *المنتجات / Products:*%0A';
+    cart.forEach((item, i) => {
+        message += `${i + 1}. [${item.sku}] ${item.name}%0A`;
+        message += `   ${item.nameEn} | Qty: ${item.qty} × ${item.price.toFixed(3)} = ${(item.qty * item.price).toFixed(3)} OMR%0A`;
+    });
+    message += '%0A━━━━━━━━━━━━━━━%0A';
+    message += `💰 *Total / المجموع: ${getCartTotal().toFixed(3)} OMR*%0A`;
+    message += `💵 Payment: Cash on Delivery%0A`;
+    message += '%0A━━━━━━━━━━━━━━━%0A';
+    message += '👤 *Customer Info:*%0A';
+    message += `Name: ${name}%0A`;
+    message += `WhatsApp: ${phone}%0A`;
+    message += `City: ${city}%0A`;
+    message += `Address: ${address}%0A`;
+    if (notes) message += `Notes: ${notes}%0A`;
+
+    // Open WhatsApp
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
+    window.open(url, '_blank');
+
+    // Clear cart and reset
+    cart = [];
+    saveCart();
+    updateCartCount();
+    renderCartItems();
+    showCart();
+    document.getElementById('checkout-form').reset();
+    showToast('تم إرسال الطلب / Order Sent! ✅');
+}
+
+// ===== WHATSAPP FLOAT =====
 function updateWhatsAppLink() {
     const link = document.getElementById('whatsapp-float');
     link.href = `https://wa.me/${WHATSAPP_NUMBER}?text=مرحباً، لدي استفسار / Hi, I have a question`;
@@ -199,9 +313,11 @@ function updateWhatsAppLink() {
 
 // ===== TOAST =====
 function showToast(msg) {
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.textContent = msg;
     document.body.appendChild(toast);
-    setTimeout(() => toast.remove(), 2000);
+    setTimeout(() => toast.remove(), 2500);
 }
