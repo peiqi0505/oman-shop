@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "name": "Product 1",
+    "name_ar": "منتج ١",
+    "price": 15.0,
+    "currency": "OMR",
+    "category": "category-a",
+    "description": "Product description here.",
+    "description_ar": "وصف المنتج هنا.",
+    "image": "img/product1.jpg",
+    "featured": true
+  },
+  {
+    "id": 2,
+    "name": "Product 2",
+    "name_ar": "منتج ٢",
+    "price": 20.0,
+    "currency": "OMR",
+    "category": "category-b",
+    "description": "Product description here.",
+    "description_ar": "وصف المنتج هنا.",
+    "image": "img/product2.jpg",
+    "featured": false
+  }
+]

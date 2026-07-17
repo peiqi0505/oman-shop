@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متجر - Shop Oman</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">🛍️ Shop</h1>
+            <nav>
+                <button class="cart-btn" onclick="toggleCart()">
+                    🛒 <span class="cart-count" id="cart-count">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="container">
+            <h2>توصيل سريع – دفع عند الاستلام</h2>
+            <p>Fast Delivery – Cash on Delivery</p>
+        </div>
+    </section>
+
+    <!-- WhatsApp Float -->
+    <a href="#" class="whatsapp-float" id="whatsapp-float" target="_blank" title="Order via WhatsApp">
+        💬
+    </a>
+
+    <!-- Products -->
+    <main class="container">
+        <div class="category-filter" id="category-filter"></div>
+        <div class="product-grid" id="product-grid"></div>
+    </main>
+
+    <!-- Cart Sidebar -->
+    <div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+    <div class="cart-sidebar" id="cart-sidebar">
+        <div class="cart-header">
+            <h3>🛒 سلة التسوق / Cart</h3>
+            <button class="close-btn" onclick="toggleCart()">✕</button>
+        </div>
+        <div class="cart-items" id="cart-items">
+            <p class="cart-empty">السلة فارغة / Cart is empty</p>
+        </div>
+        <div class="cart-footer" id="cart-footer" style="display:none;">
+            <div class="cart-total">
+                <span>المجموع / Total:</span>
+                <strong id="cart-total-amount">0.000 OMR</strong>
+            </div>
+            <button class="checkout-btn" onclick="checkoutWhatsApp()">
+                اطلب عبر واتساب / Order via WhatsApp
+            </button>
+            <button class="clear-btn" onclick="clearCart()">تفريغ السلة / Clear</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>الدفع عند الاستلام فقط | Cash on Delivery Only</p>
+            <p>للتواصل واتساب / Contact WhatsApp: <strong id="footer-phone"></strong></p>
+        </div>
+    </footer>
+
+    <script src="js/products.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
