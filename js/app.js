@@ -52,7 +52,7 @@ function renderProducts() {
         <div class="product-card" onclick="openDetail(${p.id})">
             <img class="product-image" src="img/${p.sku.toLowerCase()}.jpg"
                  alt="${p.name}" loading="lazy"
-                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                 onerror="if(this.src.endsWith('.jpg'))this.src=this.src.replace('.jpg','.png');else{this.style.display='none';this.nextElementSibling.style.display='flex';}">
             <div class="product-image product-img-fallback" style="display:none;">${p.emoji}</div>
             <div class="product-info">
                 <div class="product-sku">${p.sku}</div>
@@ -80,12 +80,12 @@ function openDetail(id) {
     detailQty = 1;
 
     const sku = p.sku.toLowerCase();
-    // Build image gallery HTML (try up to 22 images, onerror hides failures)
+    // Build image gallery with JPG+PNG fallback
     let galleryHTML = `<div class="detail-gallery" id="detail-gallery">`;
     galleryHTML += `<div class="gallery-slides" id="gallery-slides">`;
     for (let i = 1; i <= 22; i++) {
         galleryHTML += `<img class="gallery-slide" src="img/${sku}/${i}.jpg"
-            onerror="this.style.display='none'" 
+            onerror="if(this.src.endsWith('.jpg'))this.src=this.src.replace('.jpg','.png');else this.style.display='none'"
             style="${i === 1 ? '' : 'display:none;'}">`;
     }
     galleryHTML += `</div>`;
