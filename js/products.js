@@ -73,3 +73,8 @@ const PRODUCTS = [
     { id:46,  sku:'V50', name:'جهاز تلسكوبي', nameEn:'Telescopic Machine (Remote)', price:65.000, category:'machine', catName:'Machines', catNameEn:'Machines', emoji:'🔫', param:'تحكم عن بعد', paramEn:'Remote & Rechargeable' },
     { id:47,  sku:'V53', name:'جهاز مع 3 قضبان', nameEn:'Machine (+3 Free Dildos)', price:80.000, category:'machine', catName:'Machines', catNameEn:'Machines', emoji:'🔫', param:'+3 هدايا', paramEn:'+3 Free Dildos' }
 ];
+
+// Export for Node.js (ignored in browser)
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = PRODUCTS;
+}

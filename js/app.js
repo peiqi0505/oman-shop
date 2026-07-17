@@ -3,16 +3,45 @@ let cart = [];
 let activeCategory = 'all';
 let detailQty = 1;
 let detailProductId = null;
+let productList = PRODUCTS; // fallback to static data
+const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:3000/api' : '';
 
 // ===== INIT =====
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     loadCart();
+    await loadProducts();
     renderCategories();
     renderProducts();
     updateCartCount();
     updateWhatsAppLink();
     document.getElementById('footer-phone').textContent = PHONE_DISPLAY;
 });
+
+async function loadProducts() {
+    if (!API_BASE) return; // use static PRODUCTS if no API
+    try {
+        const res = await fetch(API_BASE + '/products');
+        const data = await res.json();
+        if (data && data.length) {
+            // Map API fields to frontend field names
+            productList = data.map(p => ({
+                id: p.id,
+                sku: p.sku,
+                name: p.name,
+                nameEn: p.name_en,
+                price: p.price,
+                category: p.category,
+                catName: p.cat_name,
+                catNameEn: p.cat_name_en,
+                param: p.param,
+                paramEn: p.param_en,
+                emoji: p.emoji
+            }));
+        }
+    } catch(e) {
+        console.log('Using static products (API not available)');
+    }
+}
 
 // ===== LOCAL STORAGE =====
 function loadCart() {
@@ -24,7 +53,7 @@ function saveCart() { localStorage.setItem('oman_shop_cart', JSON.stringify(cart
 // ===== CATEGORIES =====
 function renderCategories() {
     const cats = new Map();
-    PRODUCTS.forEach(p => cats.set(p.category, { name: p.catName, nameEn: p.catNameEn }));
+    productList.forEach(p => cats.set(p.category, { name: p.catName, nameEn: p.catNameEn }));
     const container = document.getElementById('category-filter');
     let html = `<button class="cat-btn active" onclick="filterProducts('all')">الكل / All</button>`;
     cats.forEach((v, k) => {
@@ -43,7 +72,7 @@ function filterProducts(cat) {
 // ===== PRODUCT GRID =====
 function renderProducts() {
     const grid = document.getElementById('product-grid');
-    const filtered = activeCategory === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.category === activeCategory);
+    const filtered = activeCategory === 'all' ? productList : productList.filter(p => p.category === activeCategory);
     if (filtered.length === 0) {
         grid.innerHTML = '<p style="text-align:center;padding:40px;color:#999;">لا توجد منتجات / No products</p>';
         return;
@@ -74,7 +103,7 @@ function quickAdd(id) {
 
 // ===== PRODUCT DETAIL MODAL =====
 function openDetail(id) {
-    const p = PRODUCTS.find(x => x.id === id);
+    const p = productList.find(x => x.id === id);
     if (!p) return;
     detailProductId = id;
     detailQty = 1;
@@ -194,7 +223,7 @@ function closeDetail() {
 function detailQtyChange(delta) {
     detailQty = Math.max(1, detailQty + delta);
     document.getElementById('detail-qty-num').textContent = detailQty;
-    const p = PRODUCTS.find(x => x.id === detailProductId);
+    const p = productList.find(x => x.id === detailProductId);
     if (p) {
         const btn = document.querySelector('.detail-add-btn');
         btn.textContent = `أضف للسلة / Add to Cart — ${(p.price * detailQty).toFixed(3)} OMR`;
@@ -208,7 +237,7 @@ function addFromDetail() {
 
 // ===== CART LOGIC =====
 function addToCart(productId, qty) {
-    const product = PRODUCTS.find(p => p.id === productId);
+    const product = productList.find(p => p.id === productId);
     if (!product) return;
     const existing = cart.find(item => item.id === productId);
     if (existing) {
@@ -334,7 +363,7 @@ function toggleCart() {
 }
 
 // ===== SUBMIT ORDER =====
-function submitOrder(e) {
+async function submitOrder(e) {
     e.preventDefault();
     if (cart.length === 0) return;
 
@@ -349,8 +378,27 @@ function submitOrder(e) {
         return;
     }
 
-    // Build WhatsApp message
+    const items = cart.map(item => ({
+        id: item.id, sku: item.sku, name: item.name, price: item.price, qty: item.qty
+    }));
+    const orderData = { customer_name:name, customer_phone:phone, customer_city:city, customer_address:address, notes, items };
+
+    // Try API first
+    let apiSuccess = false;
+    if (API_BASE) {
+        try {
+            await fetch(API_BASE + '/orders', {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify(orderData)
+            });
+            apiSuccess = true;
+        } catch(e) { console.log('API order failed, using WhatsApp fallback'); }
+    }
+
+    // Always send WhatsApp notification
     let message = '🛍️ *New Order* / *طلب جديد*%0A%0A';
+    if (apiSuccess) message += '✅ Saved to server%0A%0A';
     message += '━━━━━━━━━━━━━━━%0A';
     message += '📦 *المنتجات / Products:*%0A';
     cart.forEach((item, i) => {
@@ -368,11 +416,9 @@ function submitOrder(e) {
     message += `Address: ${address}%0A`;
     if (notes) message += `Notes: ${notes}%0A`;
 
-    // Open WhatsApp
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
     window.open(url, '_blank');
 
-    // Clear cart and reset
     cart = [];
     saveCart();
     updateCartCount();
