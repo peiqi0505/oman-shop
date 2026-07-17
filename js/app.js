@@ -79,12 +79,25 @@ function openDetail(id) {
     detailProductId = id;
     detailQty = 1;
 
+    const sku = p.sku.toLowerCase();
+    // Build image gallery HTML (try up to 22 images, onerror hides failures)
+    let galleryHTML = `<div class="detail-gallery" id="detail-gallery">`;
+    galleryHTML += `<div class="gallery-slides" id="gallery-slides">`;
+    for (let i = 1; i <= 22; i++) {
+        galleryHTML += `<img class="gallery-slide" src="img/${sku}/${i}.jpg"
+            onerror="this.style.display='none'" 
+            style="${i === 1 ? '' : 'display:none;'}">`;
+    }
+    galleryHTML += `</div>`;
+    galleryHTML += `<div class="gallery-fallback" style="display:none;height:280px;">${p.emoji}</div>`;
+    galleryHTML += `<button class="gallery-prev" onclick="galleryMove(-1)">‹</button>`;
+    galleryHTML += `<button class="gallery-next" onclick="galleryMove(1)">›</button>`;
+    galleryHTML += `<div class="gallery-dots" id="gallery-dots"></div>`;
+    galleryHTML += `</div>`;
+
     const content = document.getElementById('detail-content');
     content.innerHTML = `
-        <img class="detail-image" src="img/${p.sku.toLowerCase()}.jpg"
-             alt="${p.name}"
-             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-        <div class="detail-image detail-img-fallback" style="display:none;height:250px;">${p.emoji}</div>
+        ${galleryHTML}
         <div class="detail-body">
             <div class="detail-sku">${p.sku}</div>
             <div class="detail-name">${p.name}</div>
@@ -106,6 +119,70 @@ function openDetail(id) {
     document.getElementById('detail-overlay').classList.add('show');
     document.getElementById('detail-modal').classList.add('show');
     document.body.style.overflow = 'hidden';
+
+    // Init gallery after DOM update
+    setTimeout(initGallery, 100);
+}
+
+function initGallery() {
+    const slides = document.querySelectorAll('.gallery-slide');
+    const dotsContainer = document.getElementById('gallery-dots');
+    const fallback = document.querySelector('.gallery-fallback');
+    if (!slides.length) return;
+
+    // Count visible slides (not errored out)
+    const visible = [];
+    slides.forEach((s, i) => {
+        if (s.style.display !== 'none' && s.naturalWidth > 0) {
+            visible.push(i);
+        }
+    });
+
+    // If all images failed, show fallback
+    if (visible.length === 0) {
+        if (fallback) fallback.style.display = 'flex';
+        document.querySelector('.gallery-prev').style.display = 'none';
+        document.querySelector('.gallery-next').style.display = 'none';
+        return;
+    }
+
+    // Build dots
+    if (visible.length > 1) {
+        dotsContainer.innerHTML = visible.map((_, i) =>
+            `<span class="gallery-dot${i === 0 ? ' active' : ''}" onclick="galleryGo(${i})"></span>`
+        ).join('');
+    }
+
+    // Store visible indices for navigation
+    document.getElementById('detail-gallery')._visible = visible;
+    document.getElementById('detail-gallery')._current = 0;
+}
+
+function galleryMove(dir) {
+    const gallery = document.getElementById('detail-gallery');
+    if (!gallery || !gallery._visible) return;
+    const visible = gallery._visible;
+    let idx = gallery._current + dir;
+    if (idx < 0) idx = visible.length - 1;
+    if (idx >= visible.length) idx = 0;
+    galleryGo(idx);
+}
+
+function galleryGo(idx) {
+    const gallery = document.getElementById('detail-gallery');
+    if (!gallery || !gallery._visible) return;
+    const visible = gallery._visible;
+    const slides = document.querySelectorAll('.gallery-slide');
+    const dots = document.querySelectorAll('.gallery-dot');
+
+    // Hide all, show target
+    slides.forEach(s => s.style.display = 'none');
+    slides[visible[idx]].style.display = 'block';
+
+    // Update dots
+    dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+
+    gallery._current = idx;
 }
 
 function closeDetail() {
