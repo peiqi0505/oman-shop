@@ -111,13 +111,12 @@ function openDetail(id) {
     detailQty = 1;
 
     const sku = p.sku.toLowerCase();
-    // Build image gallery with JPG+PNG fallback, tracks loaded images
+    // Build image gallery - start all hidden, initGallery will show loaded ones
     let galleryHTML = `<div class="detail-gallery" id="detail-gallery">`;
     galleryHTML += `<div class="gallery-slides" id="gallery-slides">`;
     for (let i = 1; i <= 22; i++) {
         galleryHTML += `<img class="gallery-slide" src="img/${sku}/${i}.jpg"
-            onload="this.dataset.loaded='1'"
-            onerror="if(this.src.endsWith('.jpg')){this.src=this.src.replace('.jpg','.png')}else{this.style.display='none'}"
+            onerror="if(this.src.endsWith('.jpg')){this.src=this.src.replace('.jpg','.png')}else{this.remove()}"
             style="display:none;">`;
     }
     galleryHTML += `</div>`;
@@ -156,37 +155,55 @@ function openDetail(id) {
 }
 
 function initGallery() {
-    // Poll until images load, then show them
-    let attempts = 0;
-    const check = setInterval(() => {
-        attempts++;
-        const slides = document.querySelectorAll('.gallery-slide');
+    const gallery = document.getElementById('detail-gallery');
+    const slides = document.querySelectorAll('.gallery-slide');
+    if (!slides.length) return;
+
+    // Check which images are loaded (works for cached images too)
+    function getLoaded() {
         const loaded = [];
         slides.forEach((s, i) => {
-            if (s.dataset.loaded === '1' && s.style.display !== 'none') loaded.push(i);
-        });
-
-        if (loaded.length > 0 || attempts > 30) {
-            clearInterval(check);
-            if (loaded.length === 0) return;
-
-            // Show first loaded image
-            slides[loaded[0]].style.display = 'block';
-
-            // Show nav buttons if multiple images
-            if (loaded.length > 1) {
-                document.querySelector('.gallery-prev').style.display = 'flex';
-                document.querySelector('.gallery-next').style.display = 'flex';
-                const dotsContainer = document.getElementById('gallery-dots');
-                dotsContainer.innerHTML = loaded.map((_, i) =>
-                    `<span class="gallery-dot${i===0?' active':''}" onclick="galleryGo(${i})"></span>`
-                ).join('');
+            // complete=true means loaded/error, naturalWidth>0 means success
+            if (s.complete && s.naturalWidth > 0 && s.parentNode) {
+                loaded.push(i);
             }
+        });
+        return loaded;
+    }
 
-            document.getElementById('detail-gallery')._visible = loaded;
-            document.getElementById('detail-gallery')._current = 0;
+    function showGallery() {
+        const loaded = getLoaded();
+        if (loaded.length === 0) {
+            // Retry in 300ms if not all loaded yet
+            const pending = Array.from(slides).filter(s => !s.complete).length;
+            if (pending > 0) {
+                setTimeout(showGallery, 300);
+                return;
+            }
+            // No images at all - show placeholder
+            gallery.innerHTML = '<div style="height:280px;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:1rem;background:#f0f0f0;">No Images Available</div>';
+            return;
         }
-    }, 200);
+
+        // Show first image
+        slides[loaded[0]].style.display = 'block';
+
+        // Nav buttons
+        if (loaded.length > 1) {
+            document.querySelector('.gallery-prev').style.display = 'flex';
+            document.querySelector('.gallery-next').style.display = 'flex';
+            const dotsContainer = document.getElementById('gallery-dots');
+            dotsContainer.innerHTML = loaded.map((_, i) =>
+                `<span class="gallery-dot${i===0?' active':''}" onclick="galleryGo(${i})"></span>`
+            ).join('');
+        }
+
+        gallery._visible = loaded;
+        gallery._current = 0;
+    }
+
+    // Start checking after a short delay
+    setTimeout(showGallery, 100);
 }
 
 function galleryMove(dir) {
