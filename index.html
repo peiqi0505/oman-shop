@@ -184,7 +184,21 @@
                 <label>Full Name *</label>
                 <input type="text" id="cust-name" placeholder="Enter your full name" required>
                 <label>WhatsApp Number *</label>
-                <input type="tel" id="cust-phone" placeholder="e.g. 96812345678" required>
+                <div style="display:flex;gap:8px;">
+                    <select id="cust-phone-prefix" style="width:120px;padding:10px;border:2px solid #e5e5e5;border-radius:8px;font-size:0.9rem;font-family:inherit;background:#fff;">
+                        <option value="+968">🇴🇲 +968</option>
+                        <option value="+971">🇦🇪 +971</option>
+                        <option value="+966">🇸🇦 +966</option>
+                        <option value="+974">🇶🇦 +974</option>
+                        <option value="+973">🇧🇭 +973</option>
+                        <option value="+965">🇰🇼 +965</option>
+                        <option value="+852">🇭🇰 +852</option>
+                        <option value="+86">🇨🇳 +86</option>
+                        <option value="+1">🇺🇸 +1</option>
+                        <option value="+44">🇬🇧 +44</option>
+                    </select>
+                    <input type="tel" id="cust-phone" placeholder="12345678" required style="flex:1;">
+                </div>
                 <label>City *</label>
                 <input type="text" id="cust-city" placeholder="Muscat, Salalah..." required>
                 <label>Detailed Address *</label>

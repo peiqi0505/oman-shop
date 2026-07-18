@@ -387,7 +387,8 @@ async function submitOrder(e) {
     if (cart.length === 0) return;
 
     const name = document.getElementById('cust-name').value.trim();
-    const phone = document.getElementById('cust-phone').value.trim();
+    const prefix = document.getElementById('cust-phone-prefix').value;
+    const phone = prefix + document.getElementById('cust-phone').value.trim();
     const city = document.getElementById('cust-city').value.trim();
     const address = document.getElementById('cust-address').value.trim();
     const notes = document.getElementById('cust-notes').value.trim();
