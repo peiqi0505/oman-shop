@@ -150,6 +150,17 @@ function openDetail(id) {
     document.getElementById('detail-modal').classList.add('show');
     document.body.style.overflow = 'hidden';
 
+    // TikTok Pixel: ViewContent
+    if (typeof ttq !== 'undefined') {
+        ttq.track('ViewContent', {
+            content_id: p.sku,
+            content_name: p.nameEn,
+            content_type: 'product',
+            price: p.price,
+            currency: 'OMR'
+        });
+    }
+
     // Init gallery after DOM update
     setTimeout(initGallery, 100);
 }
@@ -276,6 +287,18 @@ function addToCart(productId, qty) {
     updateCartCount();
     renderCartItems();
     showToast(`تمت الإضافة / Added! ✅ (${qty > 1 ? qty + 'x ' : ''}${product.name})`);
+
+    // TikTok Pixel: AddToCart
+    if (typeof ttq !== 'undefined') {
+        ttq.track('AddToCart', {
+            content_id: product.sku,
+            content_name: product.nameEn,
+            content_type: 'product',
+            price: product.price,
+            quantity: qty,
+            currency: 'OMR'
+        });
+    }
 }
 
 function removeFromCart(productId) {
@@ -438,6 +461,21 @@ async function submitOrder(e) {
 
     const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
     window.open(url, '_blank');
+
+    // TikTok Pixel: PlaceOrder
+    if (typeof ttq !== 'undefined') {
+        ttq.track('PlaceOrder', {
+            content_type: 'product',
+            value: getCartTotal(),
+            currency: 'OMR',
+            contents: cart.map(item => ({
+                content_id: item.sku,
+                content_name: item.nameEn,
+                price: item.price,
+                quantity: item.qty
+            }))
+        });
+    }
 
     cart = [];
     saveCart();
