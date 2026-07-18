@@ -3,8 +3,10 @@ let cart = [];
 let activeCategory = 'all';
 let detailQty = 1;
 let detailProductId = null;
-let productList = PRODUCTS; // fallback to static data
-const API_BASE = window.location.hostname === 'localhost' ? 'http://localhost:3000/api' : '';
+let productList = PRODUCTS;
+// Use API when running locally (file:// or localhost), static data on GitHub Pages
+const isLocal = !window.location.hostname || window.location.hostname === 'localhost' || window.location.protocol === 'file:';
+const API_BASE = isLocal ? 'http://localhost:3000/api' : '';
 
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', async () => {
@@ -81,8 +83,7 @@ function renderProducts() {
         <div class="product-card" onclick="openDetail(${p.id})">
             <img class="product-image" src="img/${p.sku.toLowerCase()}.jpg"
                  alt="${p.name}" loading="lazy"
-                 onerror="if(this.src.endsWith('.jpg'))this.src=this.src.replace('.jpg','.png');else{this.style.display='none';this.nextElementSibling.style.display='flex';}">
-            <div class="product-image product-img-fallback" style="display:none;">${p.emoji}</div>
+                 onerror="if(this.src.endsWith('.jpg'))this.src=this.src.replace('.jpg','.png');else this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22><rect fill=%22%23f0f0f0%22 width=%22200%22 height=%22200%22/><text x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%23ccc%22 font-size=%2216%22>No Image</text></svg>'">
             <div class="product-info">
                 <div class="product-sku">${p.sku}</div>
                 <div class="product-name">${p.name}</div>
@@ -118,7 +119,6 @@ function openDetail(id) {
             style="${i === 1 ? '' : 'display:none;'}">`;
     }
     galleryHTML += `</div>`;
-    galleryHTML += `<div class="gallery-fallback" style="display:none;height:280px;">${p.emoji}</div>`;
     galleryHTML += `<button class="gallery-prev" onclick="galleryMove(-1)">‹</button>`;
     galleryHTML += `<button class="gallery-next" onclick="galleryMove(1)">›</button>`;
     galleryHTML += `<div class="gallery-dots" id="gallery-dots"></div>`;
@@ -156,10 +156,8 @@ function openDetail(id) {
 function initGallery() {
     const slides = document.querySelectorAll('.gallery-slide');
     const dotsContainer = document.getElementById('gallery-dots');
-    const fallback = document.querySelector('.gallery-fallback');
     if (!slides.length) return;
 
-    // Count visible slides (not errored out)
     const visible = [];
     slides.forEach((s, i) => {
         if (s.style.display !== 'none' && s.naturalWidth > 0) {
@@ -167,22 +165,14 @@ function initGallery() {
         }
     });
 
-    // If all images failed, show fallback
-    if (visible.length === 0) {
-        if (fallback) fallback.style.display = 'flex';
-        document.querySelector('.gallery-prev').style.display = 'none';
-        document.querySelector('.gallery-next').style.display = 'none';
-        return;
-    }
+    if (visible.length === 0) return; // no images available
 
-    // Build dots
     if (visible.length > 1) {
         dotsContainer.innerHTML = visible.map((_, i) =>
             `<span class="gallery-dot${i === 0 ? ' active' : ''}" onclick="galleryGo(${i})"></span>`
         ).join('');
     }
 
-    // Store visible indices for navigation
     document.getElementById('detail-gallery')._visible = visible;
     document.getElementById('detail-gallery')._current = 0;
 }
