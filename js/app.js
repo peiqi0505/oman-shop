@@ -20,12 +20,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function loadProducts() {
-    if (!API_BASE) return; // use static PRODUCTS if no API
+    if (!API_BASE) { console.log('No API, using static data'); return; }
+    console.log('Fetching products from', API_BASE);
     try {
         const res = await fetch(API_BASE + '/products');
         const data = await res.json();
         if (data && data.length) {
-            // Map API fields to frontend field names
+            console.log('Loaded', data.length, 'products from API');
             productList = data.map(p => ({
                 id: p.id,
                 sku: p.sku,
@@ -110,17 +111,18 @@ function openDetail(id) {
     detailQty = 1;
 
     const sku = p.sku.toLowerCase();
-    // Build image gallery with JPG+PNG fallback
+    // Build image gallery with JPG+PNG fallback, tracks loaded images
     let galleryHTML = `<div class="detail-gallery" id="detail-gallery">`;
     galleryHTML += `<div class="gallery-slides" id="gallery-slides">`;
     for (let i = 1; i <= 22; i++) {
         galleryHTML += `<img class="gallery-slide" src="img/${sku}/${i}.jpg"
-            onerror="if(this.src.endsWith('.jpg'))this.src=this.src.replace('.jpg','.png');else this.style.display='none'"
-            style="${i === 1 ? '' : 'display:none;'}">`;
+            onload="this.dataset.loaded='1'"
+            onerror="if(this.src.endsWith('.jpg')){this.src=this.src.replace('.jpg','.png')}else{this.style.display='none'}"
+            style="display:none;">`;
     }
     galleryHTML += `</div>`;
-    galleryHTML += `<button class="gallery-prev" onclick="galleryMove(-1)">‹</button>`;
-    galleryHTML += `<button class="gallery-next" onclick="galleryMove(1)">›</button>`;
+    galleryHTML += `<button class="gallery-prev" onclick="galleryMove(-1)" style="display:none;">‹</button>`;
+    galleryHTML += `<button class="gallery-next" onclick="galleryMove(1)" style="display:none;">›</button>`;
     galleryHTML += `<div class="gallery-dots" id="gallery-dots"></div>`;
     galleryHTML += `</div>`;
 
@@ -154,27 +156,37 @@ function openDetail(id) {
 }
 
 function initGallery() {
-    const slides = document.querySelectorAll('.gallery-slide');
-    const dotsContainer = document.getElementById('gallery-dots');
-    if (!slides.length) return;
+    // Poll until images load, then show them
+    let attempts = 0;
+    const check = setInterval(() => {
+        attempts++;
+        const slides = document.querySelectorAll('.gallery-slide');
+        const loaded = [];
+        slides.forEach((s, i) => {
+            if (s.dataset.loaded === '1' && s.style.display !== 'none') loaded.push(i);
+        });
 
-    const visible = [];
-    slides.forEach((s, i) => {
-        if (s.style.display !== 'none' && s.naturalWidth > 0) {
-            visible.push(i);
+        if (loaded.length > 0 || attempts > 30) {
+            clearInterval(check);
+            if (loaded.length === 0) return;
+
+            // Show first loaded image
+            slides[loaded[0]].style.display = 'block';
+
+            // Show nav buttons if multiple images
+            if (loaded.length > 1) {
+                document.querySelector('.gallery-prev').style.display = 'flex';
+                document.querySelector('.gallery-next').style.display = 'flex';
+                const dotsContainer = document.getElementById('gallery-dots');
+                dotsContainer.innerHTML = loaded.map((_, i) =>
+                    `<span class="gallery-dot${i===0?' active':''}" onclick="galleryGo(${i})"></span>`
+                ).join('');
+            }
+
+            document.getElementById('detail-gallery')._visible = loaded;
+            document.getElementById('detail-gallery')._current = 0;
         }
-    });
-
-    if (visible.length === 0) return; // no images available
-
-    if (visible.length > 1) {
-        dotsContainer.innerHTML = visible.map((_, i) =>
-            `<span class="gallery-dot${i === 0 ? ' active' : ''}" onclick="galleryGo(${i})"></span>`
-        ).join('');
-    }
-
-    document.getElementById('detail-gallery')._visible = visible;
-    document.getElementById('detail-gallery')._current = 0;
+    }, 200);
 }
 
 function galleryMove(dir) {
